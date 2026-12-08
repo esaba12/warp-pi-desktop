@@ -147,7 +147,7 @@ the receipt and scheduling the turn remains untested.
 
 ## Next milestone: agent start
 
-Implemented and passing headlessly; the desktop run is open.
+Implemented and passing headlessly and on the desktop. Two defects remain open.
 [Plan and results](experiments/2026-12-08-agent-start-acceptance.md)
 
 Add `warpctrl agent start` to the Unix debug fixture so an external client can

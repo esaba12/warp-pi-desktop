@@ -64,14 +64,14 @@ Fix defects found, with a regression test each. Then Clippy on the three package
 | --- | --- |
 | 1 | Passed with `cargo test` (nextest is not installed): 298 and 42 in the two crates, 42 in the app with 2 ignored. Both headless scripts passed. |
 | 2 | Passed. One provider request for the start; retry kept the IDs before and after restart; a different message conflicted. The directory conflict is covered by the unit test only. |
-| 3 | Not run. Scripting is off by default and must be enabled by hand in the isolated profile. |
-| 4 | Missing directory and adapter launch failure were run (below). The other probes need stage 3. |
+| 3 | Passed through the broker. Retries kept the IDs with one request each; `needs_input` was reported; after a relaunch all three conversations returned and nothing was replayed. The approval's on-screen display has not been confirmed. |
+| 4 | All probes run. Two back-to-back starts got separate new tabs, and a start with no unused pane opened one. |
 
 - **Fixed:** a missing `--cwd` returned success and used up the request ID. It is now rejected with
   `InvalidParams` before anything is reserved.
 - **Open:** when the adapter fails to launch, `status` reports `interrupted` with
   `tool_outcome_unknown: true` although the prompt was never sent. A retry returns the same IDs.
-- **Open, from reading the code:** `can_start` accepts any pane with no Pi conversation, so a start
-  can take over a terminal the user is using.
+- **Open, reproduced:** the first start took over an existing terminal tab instead of opening one.
+  Every start also moved focus to its pane.
 
 Clippy passed on `local_control`, `warp_cli` and `warp`.
