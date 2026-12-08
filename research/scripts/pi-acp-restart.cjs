@@ -57,6 +57,9 @@ async function main() {
     } else if (phase === "restore" && label === "beta" && call === 4) {
       assert.equal(users.length, 3);
       assert.ok(users.at(-1).includes("wait for stop"));
+    } else if (phase === "restore" && label === "beta" && call === 5) {
+      assert.ok(users.at(-1).includes("after stop"));
+      assert.equal(users.filter(user => user.includes("wait for stop")).length, 1, "the stopped prompt was replayed");
     } else {
       assert.equal(phase, "seed", "restoring the interrupted pane invoked the provider");
       assert.equal(label, "beta");
@@ -134,10 +137,10 @@ async function main() {
       const [exitCode] = await once(child, "close");
       assert.deepEqual(errors, []);
       assert.equal(exitCode, stage === "seed" ? interruptedExit : 0, "Warp restart phase failed: " + stage);
-      assert.deepEqual(counts, stage === "seed" ? { alpha: 2, beta: 2 } : { alpha: 3, beta: 4 });
+      assert.deepEqual(counts, stage === "seed" ? { alpha: 2, beta: 2 } : { alpha: 3, beta: 5 });
       assert.equal(await fs.readFile(path.join(root, "beta", "write-count.txt"), "utf8"), "write\n");
     }
-    console.log("PASS: same Warp and Pi IDs after restart, one follow-up per restored session, handoff source reopened, interrupted write ran once, local turn status survived restart, stale stop left the newer turn running, exact stop cancelled it");
+    console.log("PASS: same Warp and Pi IDs after restart, one follow-up per restored session, handoff source reopened, interrupted write ran once, local turn status survived restart, stale stop left the newer turn running, exact stop cancelled it, a follow-up after stop completed without replaying the stopped prompt");
   } finally {
     server.closeAllConnections();
     server.close();

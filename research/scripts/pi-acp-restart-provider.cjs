@@ -11,21 +11,23 @@ const tasks = {
   beta: "Beta restart task",
   write: "Interrupt fixture write",
   complete: "Complete fixture write",
+  read: "Read fixture file",
 };
 
 function writeCall(response) {
-  const tool = {
-    index: 0,
-    id: "restart-fixture-write",
-    type: "function",
-    function: {
-      name: "write",
-      arguments: JSON.stringify({
-        path: "beta-private-marker.txt",
-        content: "restart-fixture-effect",
-      }),
-    },
-  };
+  toolCall(response, "restart-fixture-write", "write", {
+    path: "beta-private-marker.txt",
+    content: "restart-fixture-effect",
+  });
+}
+
+// The fixture extension asks before this read, so Deny blocks it.
+function readCall(response) {
+  toolCall(response, "restart-fixture-read", "read", { path: "handoff-read.txt" });
+}
+
+function toolCall(response, id, name, args) {
+  const tool = { index: 0, id, type: "function", function: { name, arguments: JSON.stringify(args) } };
   const event = {
     id: "chatcmpl-fixture",
     object: "chat.completion.chunk",
@@ -71,6 +73,15 @@ async function main() {
         } else {
           writeCall(response);
         }
+      } else if (label === "beta" && users.at(-1)?.trim() === tasks.read) {
+        if (lastMessage?.role === "tool") {
+          const result = typeof lastMessage.content === "string" ? lastMessage.content :
+            lastMessage.content.map(part => part.text).filter(Boolean).join("\n");
+          chunk(response, "Fixture read result: " + result.trim());
+          chunk(response, "", "stop");
+        } else {
+          readCall(response);
+        }
       } else if (label === "beta" && users.at(-1)?.trim() === tasks.write) {
         writeCall(response);
       } else {
@@ -92,6 +103,7 @@ async function main() {
       await fs.copyFile(path.join(__dirname, "pi-acp-interrupt-write.ts"),
         path.join(root, label, "agent", "extensions", "interrupt.ts"));
     }
+    await fs.writeFile(path.join(root, "beta", "handoff-read.txt"), "fixture read allowed\n");
     console.log(wrapper);
     await Promise.race([once(process, "SIGINT"), once(process, "SIGTERM")]);
   } finally {

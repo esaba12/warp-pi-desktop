@@ -656,6 +656,7 @@ fn attended_pi_restores_across_processes() {
         });
         let request_id = Uuid::from_u128(1);
         let stop_id = Uuid::from_u128(2);
+        let after_stop_id = Uuid::from_u128(3);
         if phase == "receipt" {
             beta.update(&mut app, |view, ctx| {
                 assert_eq!(
@@ -664,6 +665,7 @@ fn attended_pi_restores_across_processes() {
                 );
                 assert_eq!(local_turn_status(view, restart.sibling.0, request_id).unwrap()["state"], "completed");
                 assert_eq!(local_turn_status(view, restart.sibling.0, stop_id).unwrap()["state"], "cancelled");
+                assert_eq!(local_turn_status(view, restart.sibling.0, after_stop_id).unwrap()["state"], "completed");
                 let pane = view.attended_pi.as_ref().unwrap();
                 assert!(pane.conversation.is_none(), "retry launched a turn after restart");
             });
@@ -783,6 +785,21 @@ fn attended_pi_restores_across_processes() {
             |view, _| {
                 let status = local_turn_status(view, restart.sibling.0, stop_id).unwrap();
                 (status["state"] == "cancelled").then_some(())
+            },
+        )
+        .await;
+        // A stopped turn keeps its Pi session, so the next message is accepted without a
+        // restart and the provider sees the stopped prompt once, not replayed.
+        beta.update(&mut app, |view, ctx| {
+            local_send(view, restart.sibling.0, after_stop_id, "after stop", ctx).unwrap();
+        });
+        wait_for(
+            &mut app,
+            &beta,
+            "follow-up after stop did not complete",
+            |view, _| {
+                let status = local_turn_status(view, restart.sibling.0, after_stop_id).unwrap();
+                (status["state"] == "completed").then_some(())
             },
         )
         .await;
