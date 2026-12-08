@@ -50,6 +50,9 @@ async function main() {
     } else if (label === "beta" && phase === "seed" && call === 1) {
       assert.equal(users.length, 1);
       assert.ok(users[0].includes("beta-private-original"));
+    } else if (phase === "restore" && label === "alpha" && call === 4) {
+      assert.equal(users.length, 1);
+      assert.ok(users[0].includes("start fixture"));
     } else if (label === "beta" && phase === "restore" && call === 3) {
       assert.equal(users.length, 2);
       assert.ok(users[0].includes("beta-private-original") && users[1].includes("continue"));
@@ -86,7 +89,7 @@ async function main() {
       chunk(res, "", "tool_calls");
     } else {
       const reply = label === "alpha"
-        ? ["alpha-source-reply", "alpha-destination-reply", "alpha-restored-reply"][call - 1]
+        ? ["alpha-source-reply", "alpha-destination-reply", "alpha-restored-reply", "alpha-started-reply"][call - 1]
         : (phase === "seed" ? "beta-original-reply" : "beta-restored-reply");
       chunk(res, reply);
       chunk(res, "", "stop");
@@ -137,10 +140,10 @@ async function main() {
       const [exitCode] = await once(child, "close");
       assert.deepEqual(errors, []);
       assert.equal(exitCode, stage === "seed" ? interruptedExit : 0, "Warp restart phase failed: " + stage);
-      assert.deepEqual(counts, stage === "seed" ? { alpha: 2, beta: 2 } : { alpha: 3, beta: 5 });
+      assert.deepEqual(counts, stage === "seed" ? { alpha: 2, beta: 2 } : { alpha: 4, beta: 5 });
       assert.equal(await fs.readFile(path.join(root, "beta", "write-count.txt"), "utf8"), "write\n");
     }
-    console.log("PASS: same Warp and Pi IDs after restart, one follow-up per restored session, handoff source reopened, interrupted write ran once, local turn status survived restart, stale stop left the newer turn running, exact stop cancelled it, a follow-up after stop completed without replaying the stopped prompt");
+    console.log("PASS: same Warp and Pi IDs after restart, one follow-up per restored session, handoff source reopened, interrupted write ran once, local turn status survived restart, stale stop left the newer turn running, exact stop cancelled it, a follow-up after stop completed without replaying the stopped prompt, agent start submitted once and its retry kept the same IDs across restart");
   } finally {
     server.closeAllConnections();
     server.close();

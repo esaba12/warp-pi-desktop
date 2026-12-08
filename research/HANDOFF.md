@@ -14,10 +14,9 @@ Completed and cancelled outcomes remained queryable after relaunch. A write inte
 by killing Warp reported `unknown` after relaunch, with one execution and zero replays.
 [Setup and commands](14-build-plan.md#first-agent-facing-workflow)
 
-The next implementation step is `agent start`. Today, **New Pi task** creates the
-initial conversation. The new command should create it in an explicit working directory
-and return both the conversation ID and the first turn ID.
-[Acceptance criteria](14-build-plan.md#next-milestone-agent-start)
+`agent start` creates a conversation in an explicit working directory and returns the
+conversation and first turn IDs. It passes headlessly; its desktop run through the broker
+is still open. [Results](experiments/2026-12-08-agent-start-acceptance.md)
 
 ## Verify without taking over a tab
 

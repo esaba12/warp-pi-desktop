@@ -558,6 +558,12 @@ pub(crate) fn local_start(
 ) -> std::result::Result<Value, local_control::ControlError> {
     use local_control::{ControlError, ErrorCode};
 
+    if !cwd.is_dir() {
+        return Err(ControlError::new(
+            ErrorCode::InvalidParams,
+            "cwd must be an existing directory",
+        ));
+    }
     if !can_start(view, ctx) {
         return Err(ControlError::new(
             ErrorCode::TargetStateConflict,

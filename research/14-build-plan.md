@@ -147,6 +147,9 @@ the receipt and scheduling the turn remains untested.
 
 ## Next milestone: agent start
 
+Implemented and passing headlessly; the desktop run is open.
+[Plan and results](experiments/2026-12-08-agent-start-acceptance.md)
+
 Add `warpctrl agent start` to the Unix debug fixture so an external client can
 create an attended Pi conversation and submit its first prompt without screen control.
 The existing desktop process and authenticated broker own the conversation and its

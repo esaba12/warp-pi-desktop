@@ -525,6 +525,11 @@ fn attended_pi_restores_across_processes() {
         let beta = add_window_with_terminal(&mut app, None);
 
         let interrupted_view = add_window_with_terminal(&mut app, None);
+        let started = add_window_with_terminal(&mut app, None);
+        let failed = add_window_with_terminal(&mut app, None);
+        let start_id = Uuid::from_u128(4);
+        let failed_id = Uuid::from_u128(5);
+        let started_file = root.join("started-ids.json");
 
         if phase == "seed" {
             let (sender, receiver) = mpsc::sync_channel(256);
@@ -669,6 +674,18 @@ fn attended_pi_restores_across_processes() {
                 let pane = view.attended_pi.as_ref().unwrap();
                 assert!(pane.conversation.is_none(), "retry launched a turn after restart");
             });
+            let ids: [AIConversationId; 2] =
+                serde_json::from_slice(&std::fs::read(started_file).unwrap()).unwrap();
+            assert_eq!(
+                local_start_receipt(start_id, &root.join("alpha"), "start fixture").unwrap(),
+                Some(json!({ "conversation_id": ids[0], "turn_id": start_id }))
+            );
+            started.read(&app, |view, _| {
+                let status = local_turn_status(view, ids[0], start_id).unwrap();
+                assert_eq!(status["state"], "completed");
+                let status = local_turn_status(view, ids[1], failed_id).unwrap();
+                eprintln!("failed start after restart: {status}");
+            });
             return;
         }
         assert_eq!(
@@ -803,6 +820,77 @@ fn attended_pi_restores_across_processes() {
             },
         )
         .await;
+        let cwd = root.join("alpha");
+        let receipt = started.update(&mut app, |view, ctx| {
+            local_start(view, cwd.clone(), start_id, "start fixture", ctx).unwrap()
+        });
+        let (started_id, _) = finish(&mut app, &started).await;
+        assert_eq!(
+            receipt,
+            json!({ "conversation_id": started_id, "turn_id": start_id })
+        );
+        assert_history(
+            &app,
+            started_id,
+            &["start fixture"],
+            &["alpha-started-reply"],
+        );
+        assert_eq!(
+            local_start_receipt(start_id, &cwd, "start fixture").unwrap(),
+            Some(receipt)
+        );
+        assert_eq!(
+            local_start_receipt(start_id, &cwd, "different")
+                .unwrap_err()
+                .code,
+            local_control::ErrorCode::TargetStateConflict
+        );
+        started.update(&mut app, |view, ctx| {
+            assert!(!can_start(view, ctx), "a used pane accepted another start");
+        });
+
+        let missing = root.join("missing");
+        let error = failed.update(&mut app, |view, ctx| {
+            local_start(view, missing.clone(), failed_id, "never runs", ctx).unwrap_err()
+        });
+        assert_eq!(error.code, local_control::ErrorCode::InvalidParams);
+        assert_eq!(
+            local_start_receipt(failed_id, &missing, "never runs").unwrap(),
+            None
+        );
+        let unprepared = root.join("unprepared");
+        std::fs::create_dir(&unprepared).unwrap();
+        failed.update(&mut app, |view, ctx| {
+            local_start(view, unprepared.clone(), failed_id, "never runs", ctx).unwrap();
+        });
+        wait_for(
+            &mut app,
+            &failed,
+            "failed start never settled",
+            |view, _| {
+                view.attended_pi
+                    .as_ref()?
+                    .conversation
+                    .is_none()
+                    .then_some(())
+            },
+        )
+        .await;
+        let retry = local_start_receipt(failed_id, &unprepared, "never runs").unwrap();
+        eprintln!("retry of failed start: {retry:?}");
+        let failed_conversation: AIConversationId =
+            serde_json::from_value(retry.unwrap()["conversation_id"].clone()).unwrap();
+        failed.read(&app, |view, _| {
+            let status = local_turn_status(view, failed_conversation, failed_id).unwrap();
+            let pane = view.attended_pi.as_ref().unwrap();
+            eprintln!("failed start status: {status}; pane: {}", pane.status);
+        });
+        std::fs::write(
+            started_file,
+            serde_json::to_vec(&[started_id, failed_conversation]).unwrap(),
+        )
+        .unwrap();
+
         alpha.update(&mut app, |view, ctx| {
             handle_action(view, &Action::OpenSource(restart.source), ctx)
         });
