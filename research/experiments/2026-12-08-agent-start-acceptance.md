@@ -64,7 +64,7 @@ Fix defects found, with a regression test each. Then Clippy on the three package
 | --- | --- |
 | 1 | Passed with `cargo test` (nextest is not installed): 298 and 42 in the two crates, 42 in the app with 2 ignored. Both headless scripts passed. |
 | 2 | Passed. One provider request for the start; retry kept the IDs before and after restart; a different message conflicted. The directory conflict is covered by the unit test only. |
-| 3 | Passed through the broker. Retries kept the IDs with one request each; `needs_input` was reported; after a relaunch all three conversations returned and nothing was replayed. The approval's on-screen display has not been confirmed. |
+| 3 | Passed through the broker. Retries kept the IDs with one request each; `needs_input` was reported; after a relaunch all three conversations returned and nothing was replayed. |
 | 4 | All probes run. Two back-to-back starts got separate new tabs, and a start with no unused pane opened one. |
 
 - **Fixed:** a missing `--cwd` returned success and used up the request ID. It is now rejected with
@@ -85,5 +85,8 @@ The app tests (42 passed, 2 ignored), both headless scripts and Clippy on `warp`
 
 Desktop recheck, after the test app exposed a control instance again: three starts opened three
 tabs and the previously active tab stayed active. The failed launch reported `failed_to_start`, and
-a start in a background tab reached `needs_input`. The user reported that it worked and also saw
-install errors, whose text and cause are not yet known.
+a start in a background tab reached `needs_input`.
+
+The user then answered **Allow once** on the background tab's approval; the turn completed with the
+fixture's read result. The install error was from Settings → Scripting's **Install** button, which
+needs the wrapper inside a packaged `.app`; the bare debug binary has none.
