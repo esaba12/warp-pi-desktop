@@ -1,4 +1,32 @@
-# Warp Pi handoff · 2026-12-07
+# Warp Pi handoff · 2026-12-08
+
+## Where to pick up
+
+`agent start` is merged into `master` and pushed to `origin` at `55bd844f`. All Pi turns so far
+used a loopback provider.
+
+**Next:** a small live-provider test. Choose the account and billing route first; it may cost money.
+
+Not covered:
+
+- A crash between reserving a start or send receipt and scheduling the turn. It needs fault
+  injection.
+- No automated test covers the broker opening a new tab and returning to the previous one. It was
+  checked by hand on the desktop.
+- OS keyboard delivery after relaunch.
+
+Running things here:
+
+- `cargo-nextest` is not installed. `cargo test -p warp --lib --features gui -- attended
+  local_control` runs the targeted app tests.
+- For a desktop run, set `WARP_DATA_PROFILE` and enable **Settings → Scripting** by hand in that
+  profile; it is off by default. After a rebuild the app may expose no control instance until
+  you revisit that window.
+- The Scripting page's **Install** button fails on the bare debug binary, which has no bundled
+  wrapper. Call `target/debug/warp-oss --warpctrl` instead.
+- The approval buttons are **Allow once**, **Deny** and **Cancel turn**.
+
+The local `agent-start` and `agent-stop-resume` branches, and their copies on `fork`, remain.
 
 **Click New Pi task in each attended pane, type in Warp’s native composer, and press
 Enter.** Once Pi finishes, type a follow-up in the same composer. Handoff opens a fresh
