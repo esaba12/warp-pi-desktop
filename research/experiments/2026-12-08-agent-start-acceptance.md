@@ -81,6 +81,9 @@ Clippy passed on `local_control`, `warp_cli` and `warp`.
 - A turn that ends before the prompt reaches Pi now reports `failed_to_start`.
 - A start now opens its own tab and returns to the previously active one.
 
-The app tests (42 passed, 2 ignored), both headless scripts and Clippy on `warp` passed. The tab
-behavior is in the broker, which no headless test covers, and has **not** been rechecked on the
-desktop: after the rebuild the test app exposed no control instance.
+The app tests (42 passed, 2 ignored), both headless scripts and Clippy on `warp` passed.
+
+Desktop recheck, after the test app exposed a control instance again: three starts opened three
+tabs and the previously active tab stayed active. The failed launch reported `failed_to_start`, and
+a start in a background tab reached `needs_input`. The user reported that it worked and also saw
+install errors, whose text and cause are not yet known.

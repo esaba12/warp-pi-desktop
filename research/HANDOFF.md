@@ -15,8 +15,8 @@ by killing Warp reported `unknown` after relaunch, with one execution and zero r
 [Setup and commands](14-build-plan.md#first-agent-facing-workflow)
 
 `agent start` creates a conversation in an explicit working directory and returns the
-conversation and first turn IDs. It passes headlessly and through the desktop broker. It can
-still take over an existing terminal pane. [Results](experiments/2026-12-08-agent-start-acceptance.md)
+conversation and first turn IDs. It passes headlessly and through the desktop broker. It opens
+its own tab without leaving the current one. [Results](experiments/2026-12-08-agent-start-acceptance.md)
 
 ## Verify without taking over a tab
 
