@@ -112,6 +112,7 @@ pub(super) enum SubmissionState {
     Cancelled,
     Stopped,
     Interrupted,
+    FailedToStart,
 }
 
 pub(super) fn submission_state(path: &Path) -> Result<Option<SubmissionState>> {

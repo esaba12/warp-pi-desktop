@@ -75,3 +75,12 @@ Fix defects found, with a regression test each. Then Clippy on the three package
   Every start also moved focus to its pane.
 
 Clippy passed on `local_control`, `warp_cli` and `warp`.
+
+## Fixes for the open defects
+
+- A turn that ends before the prompt reaches Pi now reports `failed_to_start`.
+- A start now opens its own tab and returns to the previously active one.
+
+The app tests (42 passed, 2 ignored), both headless scripts and Clippy on `warp` passed. The tab
+behavior is in the broker, which no headless test covers, and has **not** been rechecked on the
+desktop: after the rebuild the test app exposed no control instance.

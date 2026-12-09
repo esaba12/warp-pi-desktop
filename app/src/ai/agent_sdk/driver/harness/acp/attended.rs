@@ -1012,6 +1012,7 @@ fn start_pinned_turn(
     let foreground = Arc::new(ctx.spawner());
     let background = ctx.background_executor().clone();
     let task = background.clone().spawn(async move {
+        let mut prompt_sent = false;
         let result = async {
             let mut session = match launch {
                 Launch::New(cwd, _) | Launch::Handoff(cwd) => {
@@ -1066,6 +1067,7 @@ fn start_pinned_turn(
                 &state_dir,
                 &foreground,
                 cancels,
+                &mut prompt_sent,
             )
             .await?;
             Ok::<_, anyhow::Error>((reason, unknown_tool_outcome, session))
@@ -1074,6 +1076,7 @@ fn start_pinned_turn(
         if let Some(path) = submission {
             use persistence::SubmissionState;
             let state = match &result {
+                Err(_) if !prompt_sent => SubmissionState::FailedToStart,
                 Err(_) | Ok((_, true, _)) => SubmissionState::Interrupted,
                 Ok((StopReason::EndTurn, false, _)) => SubmissionState::Completed,
                 Ok((StopReason::Cancelled, false, _)) => SubmissionState::Cancelled,
@@ -1323,6 +1326,7 @@ async fn run_turn(
     state_dir: &Path,
     foreground: &ViewSpawner<TerminalView>,
     cancels: async_channel::Receiver<ExternalHarnessCancel>,
+    prompt_sent: &mut bool,
 ) -> Result<(StopReason, bool)> {
     let conversation = session.conversation;
     let connection = &session.connection;
@@ -1404,6 +1408,7 @@ async fn run_turn(
             }
         })
         .await?;
+    *prompt_sent = true;
     let submission = connection
         .send_request::<_, PromptResponse>(
             protocol::METHOD_SESSION_PROMPT,

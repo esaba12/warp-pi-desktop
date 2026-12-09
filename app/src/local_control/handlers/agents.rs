@@ -142,43 +142,56 @@ fn start(
     {
         return Ok(receipt);
     }
-    let idle_pane = |ctx: &ModelContext<LocalControlBridge>| {
-        terminal_views(ctx)
-            .into_iter()
-            .find(|(_, handle)| handle.read(ctx, attended::can_start))
-            .map(|(_, handle)| handle)
-    };
-    let terminal = match idle_pane(ctx) {
-        Some(terminal) => terminal,
-        None => {
-            let window = ctx.window_ids().next().ok_or_else(|| {
-                ControlError::new(ErrorCode::MissingTarget, "agent.start requires a window")
-            })?;
-            let workspace =
-                workspace_for_window(window, ::local_control::ActionKind::AgentStart, ctx)?;
-            workspace.update(ctx, |workspace, ctx| {
-                workspace.handle_action(
-                    &WorkspaceAction::AddTerminalTab {
-                        hide_homepage: false,
-                    },
-                    ctx,
-                )
-            });
-            idle_pane(ctx).ok_or_else(|| {
-                ControlError::new(
-                    ErrorCode::TargetStateConflict,
-                    "no idle Pi pane is available",
-                )
-            })?
-        }
-    };
-    terminal.update(ctx, |view, ctx| {
-        attended::local_start(
-            view,
-            params.cwd.clone(),
-            params.request_id,
-            &params.message,
+    // Checked before opening a tab so a rejected start leaves the window unchanged.
+    if !params.cwd.is_dir() {
+        return Err(ControlError::new(
+            ErrorCode::InvalidParams,
+            "cwd must be an existing directory",
+        ));
+    }
+    let window = ctx
+        .windows()
+        .active_window()
+        .or_else(|| ctx.window_ids().next())
+        .ok_or_else(|| {
+            ControlError::new(ErrorCode::MissingTarget, "agent.start requires a window")
+        })?;
+    let workspace = workspace_for_window(window, ::local_control::ActionKind::AgentStart, ctx)?;
+    // A new tab keeps the start out of terminals the user already has open.
+    let (previous, terminal) = workspace.update(ctx, |workspace, ctx| {
+        let previous = workspace.active_tab_pane_group().id();
+        workspace.handle_action(
+            &WorkspaceAction::AddTerminalTab {
+                hide_homepage: false,
+            },
             ctx,
-        )
-    })
+        );
+        let pane_group = workspace.active_tab_pane_group();
+        let terminal = (pane_group.id() != previous)
+            .then(|| pane_group.as_ref(ctx).active_session_view(ctx))
+            .flatten();
+        (previous, terminal)
+    });
+    let result = match terminal {
+        Some(terminal) => terminal.update(ctx, |view, ctx| {
+            attended::local_start(
+                view,
+                params.cwd.clone(),
+                params.request_id,
+                &params.message,
+                ctx,
+            )
+        }),
+        None => Err(ControlError::new(
+            ErrorCode::TargetStateConflict,
+            "could not open a tab for the Pi conversation",
+        )),
+    };
+    workspace.update(ctx, |workspace, ctx| {
+        let index = workspace.tab_views().position(|tab| tab.id() == previous);
+        if let Some(index) = index {
+            workspace.activate_tab(index, ctx);
+        }
+    });
+    result
 }

@@ -684,7 +684,7 @@ fn attended_pi_restores_across_processes() {
                 let status = local_turn_status(view, ids[0], start_id).unwrap();
                 assert_eq!(status["state"], "completed");
                 let status = local_turn_status(view, ids[1], failed_id).unwrap();
-                eprintln!("failed start after restart: {status}");
+                assert_eq!(status["state"], "failed_to_start");
             });
             return;
         }
@@ -883,7 +883,8 @@ fn attended_pi_restores_across_processes() {
         failed.read(&app, |view, _| {
             let status = local_turn_status(view, failed_conversation, failed_id).unwrap();
             let pane = view.attended_pi.as_ref().unwrap();
-            eprintln!("failed start status: {status}; pane: {}", pane.status);
+            assert_eq!(status["state"], "failed_to_start", "{}", pane.status);
+            assert_eq!(status["tool_outcome_unknown"], false);
         });
         std::fs::write(
             started_file,
